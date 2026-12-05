@@ -9,6 +9,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en docker.env}   
     volumes:
       - datos_db:/var/lib/postgresql/data 
+      - ./db:/docker-entrypoint-initdb.d:ro
     ports:
       - "127.0.0.1:${DB_PORT:-5434}:5432" 
     healthcheck:                          
