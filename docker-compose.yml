@@ -17,6 +17,33 @@ services:
       interval: 5s
       retries: 30
     restart: unless-stopped               
+  api:                                    # API Flask + páginas web
+    build: { context: ., dockerfile: docker/api.Dockerfile }   # se construye con tu receta
+    environment: &entorno_api             # "&entorno_api" = guarda este bloque para reutilizarlo abajo
+      DATABASE_URL: postgresql://bcnm:${DB_PASSWORD}@db:5432/rcd   # tu usuario bcnm; "db" = el servicio
+      SECRET_KEY: ${SECRET_KEY:?Falta SECRET_KEY en docker.env}
+      MODO_DEMO: ${MODO_DEMO:-0}
+      URL_PUBLICA: ${URL_PUBLICA:-http://localhost:8085}
+      GEOCODIFICADOR_URL: ${GEOCODIFICADOR_URL:-}
+      CARPETA_FOTOS: /app/fotos
+      TAREAS_CADA_MIN: "0"                # las tareas las hace el servicio "tareas"
+    volumes:
+      - fotos:/app/fotos                  # las fotos sobreviven a reinicios
+    ports:
+      - "${APP_PORT:-8085}:8000"          # http://localhost:8085
+    depends_on:
+      db:
+        condition: service_healthy        # espera a que la base esté lista
+    restart: unless-stopped
+
+  tareas:                                 # cada 5 min: R4 (sin cierre) y R6 (paradas)
+    build: { context: ., dockerfile: docker/api.Dockerfile }   # misma imagen que la API
+    entrypoint: [ "sh", "-c", "while true; do flask --app api tareas; sleep 300; done" ]
+    command: []
+    environment: *entorno_api             # "*entorno_api" = reutiliza el bloque de arriba
+    depends_on: [ api ]
+    restart: unless-stopped
 
 volumes:
-  datos_db:                               
+  datos_db:
+  fotos:                              

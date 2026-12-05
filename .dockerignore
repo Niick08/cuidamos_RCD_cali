@@ -1,0 +1,6 @@
+docker.env
+.env
+.venv
+.git
+**/__pycache__
+fotos
