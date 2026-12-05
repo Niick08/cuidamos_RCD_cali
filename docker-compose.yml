@@ -1,0 +1,21 @@
+name: cuidamos-rcd                        
+
+services:
+  db:                                     
+    image: pgrouting/pgrouting:16-3.5-3.8.0   #PostgreSQL 16 + PostGIS + pgRouting
+    environment:                          
+      POSTGRES_DB: rcd                    
+      POSTGRES_USER: bcnm                 
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en docker.env}   
+    volumes:
+      - datos_db:/var/lib/postgresql/data 
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432" 
+    healthcheck:                          
+      test: [ "CMD-SHELL", "pg_isready -U bcnm -d rcd" ]
+      interval: 5s
+      retries: 30
+    restart: unless-stopped               
+
+volumes:
+  datos_db:                               
