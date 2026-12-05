@@ -1,0 +1,9 @@
+# Claves y configuración local: NUNCA al repositorio
+.env
+docker.env
+# Entorno de Python y archivos que se generan solos
+.venv/
+__pycache__/
+.pytest_cache/
+# Fotos que suben los usuarios
+fotos/
