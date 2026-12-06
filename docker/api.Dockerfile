@@ -3,7 +3,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app                                            
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt gunicorn   
-COPY api/ api/                                          
+COPY api/ api/ 
+COPY web/ web/                                                                           
 COPY docker/api-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && mkdir -p /app/fotos     
 EXPOSE 8000
