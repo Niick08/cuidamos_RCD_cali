@@ -4,7 +4,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt gunicorn   
 COPY api/ api/ 
-COPY web/ web/                                                                           
+COPY web/ web/ 
+COPY scripts/ scripts/
+COPY db/datos_reales/ db/datos_reales/                                                                          
 COPY docker/api-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && mkdir -p /app/fotos     
 EXPOSE 8000

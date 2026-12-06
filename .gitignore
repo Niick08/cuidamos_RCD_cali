@@ -1,4 +1,4 @@
-# Claves y configuración local: NUNCA al repositorio
+# Claves y configuración local
 .env
 docker.env
 # Entorno de Python y archivos que se generan solos
@@ -7,3 +7,4 @@ __pycache__/
 .pytest_cache/
 # Fotos que suben los usuarios
 fotos/
+db/datos_reales/afp_hidrico.geojson
