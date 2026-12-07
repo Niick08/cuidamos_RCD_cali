@@ -11,4 +11,4 @@ COPY docker/api-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && mkdir -p /app/fotos     
 EXPOSE 8000
 ENTRYPOINT ["/entrypoint.sh"]                           
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "120", "api:create_app()"]   
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "--worker-class", "gthread", "--threads", "8", "--timeout", "120", "api:create_app()"]   

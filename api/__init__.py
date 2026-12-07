@@ -37,8 +37,10 @@ def create_app(config=None):
     app.teardown_appcontext(db.cerrar)
 
     from .rutas import admin, mapas, operacion, publico, sesion
-    for modulo in (sesion, publico, operacion, admin, mapas):
+    from . import tiempo_real
+    for modulo in (sesion, publico, operacion, admin, mapas, tiempo_real):
         app.register_blueprint(modulo.bp)
+    tiempo_real.registrar_comando(app)
 
     _registrar_errores(app)
     _registrar_archivos(app)

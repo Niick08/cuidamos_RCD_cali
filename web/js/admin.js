@@ -117,16 +117,31 @@ function seguimiento() {
   async function cargar() {
     vehiculos = (await get('/api/admin/seguimiento')).vehiculos;
     marcadores.clearLayers();
+    enVivo = {};
     $('s-lista').innerHTML = vehiculos.map((v) => `
       <div class="tarjeta py-2" role="button" data-placa="${esc(v.placa)}">
         <div class="d-flex justify-content-between"><b>${esc(v.placa)}</b>
           ${v.alertas ? `<span class="badge text-bg-danger">${v.alertas} alerta(s)</span>` : '<span class="badge text-bg-success">En ruta</span>'}</div>
         <div class="small text-secondary">${esc(v.codigo)} · ${esc(v.obra || 'Particular')}<br>Última posición: ${hora(v.ultima_posicion_en)}</div>
       </div>`).join('') || '<div class="text-secondary small">No hay vehículos de la empresa en tránsito.</div>';
-    vehiculos.filter((v) => v.lat).forEach((v) => L.marker([v.lat, v.lon]).bindTooltip(v.placa, { permanent: true }).addTo(marcadores));
+        vehiculos.filter((v) => v.lat).forEach((v) => mover(v.placa, v.lat, v.lon));
     $('s-lista').onclick = (e) => { const t = e.target.closest('[data-placa]'); if (t) elegir(t.dataset.placa); };
     if (vehiculos.length) elegir(vehiculos[0].placa);
   }
+  let enVivo = {};
+  function mover(placa, lat, lon) {
+    if (enVivo[placa]) enVivo[placa].setLatLng([lat, lon]);
+    else enVivo[placa] = L.marker([lat, lon]).bindTooltip(placa, { permanent: true }).addTo(marcadores);
+  }
+  new EventSource('/api/tiempo-real/eventos').onmessage = (e) => {
+    const d = JSON.parse(e.data);
+    if (d.tipo === 'posicion') return mover(d.placa, d.lat, d.lon);
+    const texto = `${d.tipo === 'entro' ? 'Entró a' : 'Salió de'} ${esc(d.receptor)}`;
+    aviso(`<b>${esc(d.placa)}</b> · ${texto}`, d.tipo === 'entro' ? 'success' : 'info');
+    if ($('s-placa').textContent === d.placa) {
+      $('s-eventos').insertAdjacentHTML('beforeend', `<li><b>${hora(d.hora)}</b> ${texto}</li>`);
+    }
+  };
   setTimeout(() => mapa.invalidateSize(), 50);
   cargar();
   return { refrescar: () => { mapa.invalidateSize(); cargar(); } };

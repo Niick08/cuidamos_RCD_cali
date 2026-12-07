@@ -291,6 +291,12 @@
     if (cfg.demo) $('simular').classList.remove('d-none');
     ubicar();
     cargarHoy();
+    new EventSource('/api/tiempo-real/eventos').onmessage = (e) => {
+      const d = JSON.parse(e.data);
+      if (d.tipo !== 'entro' || d.receptor_id !== estado.receptor.id) return;
+      aviso(`<i class="bi bi-truck"></i> <b>${esc(d.placa)}</b> está entrando a la planta`, 'info', 10000);
+      if (!$('placa').value) $('placa').value = d.placa;
+    };
   })();
 </script>
 </body>

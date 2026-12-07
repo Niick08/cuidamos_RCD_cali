@@ -5,6 +5,7 @@ from ..comun import (ErrorUsuario, coordenadas, entero, guardar_foto, lista, num
                      texto, usuario_actual)
 from ..db import confirmar, consultar, uno
 from ..movimientos import abrir_movimiento
+from ..tiempo_real import en_vivo
 
 bp = Blueprint("operacion", __name__, url_prefix="/api")
 
@@ -196,7 +197,7 @@ def reportar_arrojo():
 def posicion_gps():
     datos = request.get_json(silent=True) or request.form
     lon, lat = coordenadas(datos)
-    vehiculo = uno("SELECT id FROM vehiculo WHERE placa = fn_normalizar_placa(%s) AND empresa_id = %s",
+    vehiculo = uno("SELECT id, placa FROM vehiculo WHERE placa = fn_normalizar_placa(%s) AND empresa_id = %s",
                    (texto(datos, "placa", obligatorio=True), usuario_actual()["empresa_id"]))
     if not vehiculo:
         raise ErrorUsuario("Ese vehículo no es de tu empresa", 404)
@@ -204,4 +205,5 @@ def posicion_gps():
            VALUES (%s, now(), ST_SetSRID(ST_MakePoint(%s, %s), 4326), %s) RETURNING id""",
         (vehiculo["id"], lon, lat, numero(datos, "velocidad", minimo=0)))
     confirmar()
+    en_vivo(vehiculo["placa"], lat, lon, numero(datos, "velocidad", minimo=0))
     return {"ok": True}, 201
