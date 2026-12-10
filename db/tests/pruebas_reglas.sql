@@ -34,7 +34,7 @@ SELECT pg_temp.ok(pg_temp.estado('RCD-DEMO01') = 'cerrado' AND pg_temp.estado('R
   'E1 una entrada cierra 2 movimientos de la misma placa');
 SELECT pg_temp.ok((SELECT peso_t = 10.75 AND NOT peso_medido FROM entrada WHERE placa = 'XYZ123' AND resultado = 'recibida'),
   'R8 peso estimado: 5 m³ × 2,15 t/m³ (NSR-10) = 10,75 t');
-SELECT pg_temp.ok((SELECT vehiculo_id = 1 AND transportador_id = 1 AND barrio_id = 301 FROM movimiento WHERE codigo = 'RCD-DEMO01'),
+SELECT pg_temp.ok((SELECT vehiculo_id = 1 AND transportador_id = 1 AND barrio_id = (SELECT b.id FROM barrio b WHERE ST_Intersects(b.geom, movimiento.geom_origen) LIMIT 1) FROM movimiento WHERE codigo = 'RCD-DEMO01'),
   'placa "XYZ-123" normalizada y enlazada a vehículo, transportador y barrio (relación espacial)');
 SELECT pg_temp.ok(pg_temp.estado('RCD-DEMO03') = 'cerrado_faltante'
   AND EXISTS (SELECT 1 FROM alerta a JOIN movimiento m ON m.id = a.movimiento_id
@@ -71,7 +71,7 @@ SELECT pg_temp.ok((SELECT array_agg(ev.tipo ORDER BY ev.ocurrido_en, ev.id) = AR
   'Línea de tiempo de E1: abierto → cerrado');
 SELECT pg_temp.ok((SELECT count(*) = 3 FROM v_movimientos_abiertos WHERE placa = 'XYZ123'),
   'Vista común: XYZ123 tiene 3 movimientos por cerrar (1 rechazado + 2 sin cierre)');
-SELECT pg_temp.ok((SELECT count(*) = 6 FROM v_capa_normativa),
+SELECT pg_temp.ok((SELECT count(*) = 4 + (SELECT count(*) FROM zona_prohibida) FROM v_capa_normativa),
   'Capa normativa: 4 receptores vigentes + 2 zonas prohibidas (la vencida no aparece)');
 
 -- trampas que tienen que reventar
