@@ -29,6 +29,7 @@ services:
       TAREAS_CADA_MIN: "0"                
       TILE38_URL: http://tile38:9851
       MQTT_HOST: mosquitto
+      GEOSERVER_URL: http://geoserver:8080/geoserver
     volumes:
       - fotos:/app/fotos                  
     ports:
@@ -77,7 +78,44 @@ services:
     environment: *entorno_api
     depends_on: [ mosquitto ]
     profiles: [ "demo" ]
+  
+  geoserver:
+    image: docker.osgeo.org/geoserver:2.28.0
+    environment:
+      GEOSERVER_ADMIN_USER: admin
+      GEOSERVER_ADMIN_PASSWORD: ${GEOSERVER_PASSWORD:?Falta GEOSERVER_PASSWORD en docker.env}
+      SKIP_DEMO_DATA: "true"
+      EXTRA_JAVA_OPTS: "-Xms256m -Xmx1g"
+    volumes:
+      - datos_geoserver:/opt/geoserver_data
+    ports:
+      - "127.0.0.1:${GEOSERVER_PORT:-8086}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fs http://localhost:8080/geoserver/web/ > /dev/null" ]
+      interval: 15s
+      retries: 40
+      start_period: 60s
+    restart: unless-stopped
+
+  geoserver-config:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    entrypoint: [ "python", "docker/geoserver/configurar.py" ]
+    command: []
+    environment:
+      GEOSERVER_URL: http://geoserver:8080/geoserver
+      GEOSERVER_PASSWORD: ${GEOSERVER_PASSWORD}
+      DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./docker/geoserver:/app/docker/geoserver:ro
+    depends_on:
+      geoserver:
+        condition: service_healthy
+    restart: "no"
 
 volumes:
   datos_db:
+  datos_geoserver:
   fotos:                              
