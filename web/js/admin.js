@@ -31,13 +31,32 @@ function dashboard() {
   async function cargar() {
     const d = await get('/api/admin/dashboard');
     const m = d.meta, k = d.indicadores;
-    $('k-pct').textContent = m.porcentaje == null ? '—' : `${num(m.porcentaje)}%`;
-    $('k-meta').textContent = `de ${num(m.meta_pct, 0)}% exigido`;
-    $('k-barra').style.width = `${Math.min(100, m.porcentaje || 0)}%`;
-    $('k-barra').className = `progress-bar ${m.porcentaje >= m.meta_pct ? 'bg-success' : 'bg-warning'}`;
-    $('k-falta').innerHTML = m.falta_t > 0
-      ? `Faltan <b>${num(m.falta_t)} t</b> aprovechadas para cumplir (de ${num(m.generado_t)} t generadas)`
-      : `<span class="text-success">Meta cumplida</span> · ${num(m.aprovechado_t)} de ${num(m.generado_t)} t`;
+    // H35: sin toneladas generadas no existe una base para evaluar la meta.
+    // Convertir los valores a número evita comparar textos cuando la API devuelve decimales.
+    const generado = Number(m.generado_t);
+    const aprovechado = Number(m.aprovechado_t);
+    const meta = Number(m.meta_pct);
+    const porcentaje = Number(m.porcentaje);
+    const hayDatos = generado > 0 && Number.isFinite(generado)
+      && m.porcentaje != null && Number.isFinite(porcentaje)
+      && m.aprovechado_t != null && Number.isFinite(aprovechado)
+      && m.meta_pct != null && Number.isFinite(meta);
+    $('k-pct').textContent = hayDatos ? `${num(porcentaje)}%` : 'Sin datos';
+    $('k-meta').textContent = m.meta_pct == null ? '' : `de ${num(m.meta_pct, 0)}% exigido`;
+    $('k-barra').style.width = `${hayDatos ? Math.max(0, Math.min(100, porcentaje)) : 0}%`;
+    if (!hayDatos) {
+      $('k-barra').className = 'progress-bar bg-secondary';
+      $('k-falta').innerHTML = '<span class="text-secondary">Sin información suficiente para calcular el aprovechamiento.</span>';
+    } else {
+      // Evaluar la meta con los pesos disponibles, sin depender del faltante redondeado a cero.
+      const diferencia = aprovechado - generado * meta / 100;
+      const tolerancia = Number.EPSILON * Math.max(1, Math.abs(aprovechado), Math.abs(generado * meta / 100)) * 8;
+      const cumple = diferencia >= -tolerancia;
+      $('k-barra').className = `progress-bar ${cumple ? 'bg-success' : 'bg-warning'}`;
+      $('k-falta').innerHTML = cumple
+        ? `<span class="text-success">${diferencia > tolerancia ? 'Meta superada' : 'Meta cumplida'}</span> · ${num(m.aprovechado_t)} de ${num(m.generado_t)} t`
+        : `<span class="text-warning-emphasis">Meta pendiente</span> · ${Number(m.falta_t) > 0 ? `Faltan <b>${num(m.falta_t, 2)} t</b> aprovechadas para cumplir (de ${num(m.generado_t)} t generadas)` : 'El aprovechamiento aún no alcanza la meta.'}`;
+    }
     $('k-recibidos').textContent = num(k.m3_recibidos);
     $('k-curso').textContent = k.en_curso;
     $('k-alertas').textContent = k.alertas_abiertas;
