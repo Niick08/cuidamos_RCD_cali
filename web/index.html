@@ -34,6 +34,18 @@
     </div>
   </a>
 
+  <!-- Consulta publica: recupera un movimiento sin iniciar sesion. -->
+  <form id="consulta-movimiento" class="tarjeta" novalidate>
+    <h2 class="h5 mb-2"><i class="bi bi-search text-success"></i> Consultar mis escombros</h2>
+    <p class="text-secondary small">Consulta el estado de tu movimiento y accede a la constancia de recepción cuando esté disponible.</p>
+    <label class="form-label" for="codigo-movimiento">Código del movimiento</label>
+    <input class="form-control form-control-lg mb-2" id="codigo-movimiento" type="text"
+           placeholder="Ingresa tu código" autocapitalize="characters" spellcheck="false"
+           autocomplete="off" aria-describedby="error-consulta" required>
+    <div id="error-consulta" class="text-danger small mb-2" role="status" aria-live="polite"></div>
+    <button id="btn-consulta" type="submit" class="btn btn-outline-primary btn-xl">Consultar movimiento</button>
+  </form>
+
   <div id="demo" class="tarjeta small d-none">
     <b>Modo demostración</b> · clave <code>demo1234</code>
     <div class="d-grid gap-1 mt-2" id="usuarios-demo"></div>
@@ -51,6 +63,39 @@
     try {
       ir(await post('/api/sesion', { email: email.value, clave: clave.value }));
     } catch (err) { document.getElementById('error').textContent = err.message; }
+  };
+
+  // Consulta publica: valida el codigo y reutiliza la API antes de abrir su ficha.
+  document.getElementById('consulta-movimiento').onsubmit = async (e) => {
+    e.preventDefault();
+    const campo = document.getElementById('codigo-movimiento');
+    const error = document.getElementById('error-consulta');
+    const boton = document.getElementById('btn-consulta');
+    if (boton.disabled) return;
+    const codigo = campo.value.trim().toUpperCase();
+    campo.value = codigo;
+    error.textContent = '';
+    campo.removeAttribute('aria-invalid');
+    if (!/^[A-Z0-9-]+$/.test(codigo)) {
+      error.textContent = codigo ? 'Usa únicamente letras, números y guiones.' : 'Ingresa el código del movimiento.';
+      campo.setAttribute('aria-invalid', 'true');
+      campo.focus();
+      return;
+    }
+    boton.disabled = true;
+    boton.textContent = 'Consultando…';
+    try {
+      await get('/api/publico/movimientos/' + encodeURIComponent(codigo));
+      location.href = '/m/' + encodeURIComponent(codigo);
+    } catch (err) {
+      error.textContent = err.estado === 404
+        ? 'No se encontró el movimiento. Verifica el código.'
+        : 'No fue posible consultar el movimiento. Intenta nuevamente.';
+      if (err.estado === 404) campo.setAttribute('aria-invalid', 'true');
+    } finally {
+      boton.disabled = false;
+      boton.textContent = 'Consultar movimiento';
+    }
   };
 
   get('/api/publico/config').then((c) => {
